@@ -1,0 +1,21 @@
+{
+  "datasetJSONVersion": "1.1",
+  "fileOID": "DEFINE.FILE",
+  "originator": "Unit Test",
+  "studyOID": "STUDY.001",
+  "metaDataVersionOID": "MDV.001",
+  "metaDataRef": "define.xml",
+  "itemGroupOID": "GROUP.CUSTOM.ADSL",
+  "name": "ADSL",
+  "label": "Subject Level Analysis Dataset",
+  "columns": [
+    {
+      "itemOID": "IT.USUBJID",
+      "name": "USUBJID",
+      "label": "Unique Subject Identifier",
+      "dataType": "string",
+      "length": 20,
+      "keySequence": 1
+    }
+  ]
+}

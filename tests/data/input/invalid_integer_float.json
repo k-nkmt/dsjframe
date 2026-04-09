@@ -1,0 +1,26 @@
+{
+  "datasetJSONCreationDateTime": "2026-03-25T00:00:00Z",
+  "datasetJSONVersion": "1.1",
+  "itemGroupOID": "IG.BADINT",
+  "name": "BADINT",
+  "label": "Invalid Integer Dataset",
+  "records": 2,
+  "columns": [
+    {
+      "itemOID": "IT.BADINT.USUBJID",
+      "name": "USUBJID",
+      "label": "Unique Subject Identifier",
+      "dataType": "string"
+    },
+    {
+      "itemOID": "IT.BADINT.AGE",
+      "name": "AGE",
+      "label": "Age",
+      "dataType": "integer"
+    }
+  ],
+  "rows": [
+    ["SUBJ-001", 35.1],
+    ["SUBJ-002", null]
+  ]
+}

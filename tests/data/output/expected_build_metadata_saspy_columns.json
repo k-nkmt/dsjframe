@@ -1,0 +1,11 @@
+[
+  {
+    "itemOID": "IT.USUBJID",
+    "name": "USUBJID",
+    "label": "Unique Subject Identifier",
+    "dataType": "string",
+    "length": 20,
+    "displayFormat": "$CHAR20.",
+    "keySequence": 1
+  }
+]

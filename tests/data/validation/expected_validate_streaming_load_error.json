@@ -1,0 +1,8 @@
+{
+  "ok": false,
+  "format": "ndjson",
+  "metadata_valid": false,
+  "data_valid": false,
+  "issue_code": "json_decode_error",
+  "message": "invalid JSON payload"
+}

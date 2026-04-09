@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ODM xmlns="http://www.cdisc.org/ns/odm/v1.3">
+  <Study OID="STUDY.001">
+    <MetaDataVersion OID="MDV.001">
+      <ItemGroupDef OID="IG.ADSL" Name="ADSL" Label="Subject Level Analysis Dataset">
+        <ItemRef ItemOID="IT.USUBJID" KeySequence="1" />
+        <ItemRef ItemOID="IT.AGE" />
+        <ItemRef ItemOID="IT.REF" />
+      </ItemGroupDef>
+      <ItemDef OID="IT.USUBJID" Name="USUBJID">
+        <Description>
+          <TranslatedText xml:lang="en">Unique Subject Identifier</TranslatedText>
+        </Description>
+      </ItemDef>
+      <ItemDef OID="IT.AGE" Name="AGE">
+        <Description>
+          <TranslatedText xml:lang="en">Age</TranslatedText>
+        </Description>
+      </ItemDef>
+      <ItemDef OID="IT.REF" Name="REFERENCE">
+        <Description>
+          <TranslatedText xml:lang="en">Reference URI</TranslatedText>
+        </Description>
+      </ItemDef>
+    </MetaDataVersion>
+  </Study>
+</ODM>

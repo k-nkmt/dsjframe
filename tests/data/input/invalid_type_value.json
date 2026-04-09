@@ -1,0 +1,20 @@
+{
+  "datasetJSONCreationDateTime": "2026-03-25T00:00:00Z",
+  "datasetJSONVersion": "1.1",
+  "itemGroupOID": "IG.BADTYPE",
+  "name": "BADTYPE",
+  "label": "Invalid Type Dataset",
+  "records": 1,
+  "columns": [
+    {
+      "itemOID": "IT.BADTYPE.ADT",
+      "name": "ADT",
+      "label": "Analysis Date",
+      "dataType": "date",
+      "targetDataType": "integer"
+    }
+  ],
+  "rows": [
+    ["not-a-date"]
+  ]
+}

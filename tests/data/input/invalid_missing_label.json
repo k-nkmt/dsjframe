@@ -1,0 +1,18 @@
+{
+  "datasetJSONCreationDateTime": "2026-03-25T00:00:00Z",
+  "datasetJSONVersion": "1.1",
+  "itemGroupOID": "IG.ADSL",
+  "name": "ADSL",
+  "records": 1,
+  "columns": [
+    {
+      "itemOID": "IT.USUBJID",
+      "name": "USUBJID",
+      "label": "Unique Subject Identifier",
+      "dataType": "string"
+    }
+  ],
+  "rows": [
+    ["SUBJ-001"]
+  ]
+}

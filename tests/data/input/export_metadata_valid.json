@@ -1,0 +1,31 @@
+{
+  "datasetJSONCreationDateTime": "2026-03-25T00:00:00Z",
+  "datasetJSONVersion": "1.1.0",
+  "fileOID": "DEFINE.FILE",
+  "originator": "Unit Test",
+  "sourceSystem": {
+    "name": "EDC",
+    "version": "2026.1"
+  },
+  "itemGroupOID": "IG.ADSL",
+  "name": "ADSL",
+  "label": "Subject Level Analysis Dataset",
+  "columns": [
+    {
+      "itemOID": "IT.ADSL.USUBJID",
+      "name": "USUBJID",
+      "label": "Unique Subject Identifier",
+      "dataType": "string",
+      "length": 20,
+      "keySequence": 1
+    },
+    {
+      "itemOID": "IT.ADSL.ADT",
+      "name": "ADT",
+      "label": "Analysis Date",
+      "dataType": "date",
+      "targetDataType": "integer",
+      "length": 8
+    }
+  ]
+}

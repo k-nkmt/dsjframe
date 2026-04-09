@@ -1,0 +1,27 @@
+{
+  "datasetJSONVersion": "1.1",
+  "studyOID": "STUDY.001",
+  "metaDataVersionOID": "MDV.001",
+  "metaDataRef": "define.xml",
+  "itemGroupOID": "IG.ADSL",
+  "name": "ADSL",
+  "label": "Subject Level Analysis Dataset",
+  "columns": [
+    {
+      "itemOID": "IT.USUBJID",
+      "name": "USUBJID",
+      "label": "Unique Subject Identifier",
+      "keySequence": 1
+    },
+    {
+      "itemOID": "IT.AGE",
+      "name": "AGE",
+      "label": "Age"
+    },
+    {
+      "itemOID": "IT.REF",
+      "name": "REFERENCE",
+      "label": "Reference URI"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ODM FileOID="DEFINE.FILE" Originator="Unit Test" xmlns="http://www.cdisc.org/ns/odm/v1.3">
+  <Study OID="STUDY.001">
+    <MetaDataVersion OID="MDV.001">
+      <ItemDef OID="IT.OTHERID" Name="OTHERID">
+        <Description>
+          <TranslatedText xml:lang="en">Other Identifier</TranslatedText>
+        </Description>
+      </ItemDef>
+      <ItemDef OID="IT.USUBJID" Name="USUBJID" DataType="text" Length="20">
+        <Description>
+          <TranslatedText xml:lang="en">Unique Subject Identifier</TranslatedText>
+        </Description>
+      </ItemDef>
+      <ItemGroupDef OID="GROUP.OTHER" Name="OTHER" Label="Other Dataset">
+        <ItemRef ItemOID="IT.OTHERID" KeySequence="1" />
+      </ItemGroupDef>
+      <ItemGroupDef OID="GROUP.CUSTOM.ADSL" Name="ADSL" Label="Subject Level Analysis Dataset">
+        <ItemRef ItemOID="IT.USUBJID" KeySequence="1" />
+      </ItemGroupDef>
+    </MetaDataVersion>
+  </Study>
+</ODM>

@@ -1,0 +1,55 @@
+{
+  "datasetJSONCreationDateTime": "2026-03-25T00:00:00Z",
+  "datasetJSONVersion": "1.1",
+  "itemGroupOID": "IG.MIXED",
+  "name": "MIXED",
+  "label": "Mixed Type Dataset",
+  "records": 2,
+  "columns": [
+    {
+      "itemOID": "IT.MIXED.DTC",
+      "name": "DTC",
+      "label": "Datetime Char",
+      "dataType": "datetime"
+    },
+    {
+      "itemOID": "IT.MIXED.ADT",
+      "name": "ADT",
+      "label": "Analysis Date",
+      "dataType": "date",
+      "targetDataType": "integer"
+    },
+    {
+      "itemOID": "IT.MIXED.ATM",
+      "name": "ATM",
+      "label": "Analysis Time",
+      "dataType": "time",
+      "targetDataType": "integer"
+    },
+    {
+      "itemOID": "IT.MIXED.ADTM",
+      "name": "ADTM",
+      "label": "Analysis Datetime",
+      "dataType": "datetime",
+      "targetDataType": "integer"
+    },
+    {
+      "itemOID": "IT.MIXED.AVAL",
+      "name": "AVAL",
+      "label": "Analysis Value",
+      "dataType": "decimal",
+      "targetDataType": "decimal",
+      "length": 7
+    },
+    {
+      "itemOID": "IT.MIXED.REF",
+      "name": "REF",
+      "label": "Reference URI",
+      "dataType": "URI"
+    }
+  ],
+  "rows": [
+    ["2012-12-02", "2012-12-02", "08:09:10", "2012-12-02T08:09:10", "12.34", "https://example.com/a"],
+    [null, "2012-12-03", "09:10:11", "2012-12-03", "", "https://example.com/b"]
+  ]
+}

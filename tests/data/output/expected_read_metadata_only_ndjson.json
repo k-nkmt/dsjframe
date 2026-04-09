@@ -1,0 +1,16 @@
+{
+  "datasetJSONCreationDateTime": "2026-03-25T00:00:00Z",
+  "datasetJSONVersion": "1.1",
+  "itemGroupOID": "IG.AE",
+  "name": "AE",
+  "label": "Adverse Events",
+  "columns": [
+    {
+      "itemOID": "IT.USUBJID",
+      "name": "USUBJID",
+      "label": "Unique Subject Identifier",
+      "dataType": "string"
+    }
+  ],
+  "records": 0
+}

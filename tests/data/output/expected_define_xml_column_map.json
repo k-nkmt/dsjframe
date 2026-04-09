@@ -1,0 +1,18 @@
+{
+  "USUBJID": {
+    "name": "USUBJID",
+    "itemOID": "IT.USUBJID",
+    "label": "Unique Subject Identifier",
+    "keySequence": 1
+  },
+  "AGE": {
+    "name": "AGE",
+    "itemOID": "IT.AGE",
+    "label": "Age"
+  },
+  "REFERENCE": {
+    "name": "REFERENCE",
+    "itemOID": "IT.REF",
+    "label": "Reference URI"
+  }
+}

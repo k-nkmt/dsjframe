@@ -1,0 +1,16 @@
+[
+  {
+    "itemOID": "IT.USUBJID",
+    "name": "USUBJID",
+    "label": "Unique Subject Identifier",
+    "dataType": "string",
+    "length": 20
+  },
+  {
+    "itemOID": "IT.ADT",
+    "name": "ADT",
+    "label": "Analysis Date",
+    "dataType": "date",
+    "length": 8
+  }
+]

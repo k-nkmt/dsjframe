@@ -1,0 +1,8 @@
+{
+  "ok": false,
+  "format": "ndjson",
+  "metadata_valid": true,
+  "data_valid": false,
+  "issue_code": "records_mismatch",
+  "message": "records does not match actual row count"
+}

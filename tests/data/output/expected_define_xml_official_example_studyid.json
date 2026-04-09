@@ -1,0 +1,7 @@
+{
+  "name": "STUDYID",
+  "itemOID": "IT.ADSL.STUDYID",
+  "label": "Study Identifier",
+  "dataType": "string",
+  "length": 12
+}

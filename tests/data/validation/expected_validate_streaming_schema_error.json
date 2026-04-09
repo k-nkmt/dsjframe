@@ -1,0 +1,8 @@
+{
+  "ok": false,
+  "format": "ndjson",
+  "metadata_valid": false,
+  "data_valid": null,
+  "issue_code": "schema_error",
+  "message": "missing required field: label"
+}

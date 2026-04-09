@@ -1,0 +1,3 @@
+{"datasetJSONCreationDateTime":"2026-03-25T00:00:00Z","datasetJSONVersion":"1.1","itemGroupOID":"IG.ADSL","name":"ADSL","label":"Subject Level Analysis Dataset","studyOID":"STUDY.001","metaDataVersionOID":"MDV.001","records":2,"columns":[{"itemOID":"IT.USUBJID","name":"USUBJID","label":"Unique Subject Identifier","dataType":"string","keySequence":1,"length":20},{"itemOID":"IT.AGE","name":"AGE","label":"Age","dataType":"integer"},{"itemOID":"IT.REF","name":"REFERENCE","label":"Reference URI","dataType":"URI"}]}
+["SUBJ-001",35,"https://example.com/1"]
+["SUBJ-002",null,"https://example.com/2"]

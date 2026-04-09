@@ -1,0 +1,27 @@
+{
+  "datasetJSONVersion": "1.1",
+  "itemGroupOID": "IG.ADSL",
+  "name": "ADSL",
+  "label": "Subject Level Analysis Dataset",
+  "studyOID": "STUDY.001",
+  "sourceSystem": {
+    "name": "EDC",
+    "version": "2026.1"
+  },
+  "columns": [
+    {
+      "itemOID": "IT.ADSL.USUBJID",
+      "name": "USUBJID",
+      "label": "Unique Subject Identifier",
+      "dataType": "string",
+      "length": 20,
+      "keySequence": 1
+    }
+  ],
+  "rows": [
+    [
+      "SUBJ-001"
+    ]
+  ],
+  "records": 1
+}
