@@ -177,3 +177,38 @@ def test_build_metadata_uses_actual_column_type_over_embedded_type_metadata() ->
             "targetDataType": "decimal",
         },
     ]
+
+
+def test_build_metadata_preserves_declared_temporal_type_for_string_column() -> None:
+    """Keep declared logical date/time types when the physical export column is already string-backed."""
+    schema = pa.schema(
+        [
+            pa.field(
+                "AESTDTC",
+                pa.string(),
+                metadata={
+                    b"itemOID": b"IT.AE.AESTDTC",
+                    b"label": b"Start Date/Time of Adverse Event",
+                    b"dataType": b"date",
+                    b"targetDataType": b"integer",
+                },
+            )
+        ],
+        metadata={
+            b"name": b"AE",
+            b"label": b"Adverse Events",
+            b"itemGroupOID": b"IG.AE",
+        },
+    )
+    table = pa.Table.from_arrays([pa.array(["2012-12", "2012-12-02"])], schema=schema)
+
+    metadata = build_metadata(frame=table)
+
+    assert metadata["columns"] == [
+        {
+            "itemOID": "IT.AE.AESTDTC",
+            "name": "AESTDTC",
+            "label": "Start Date/Time of Adverse Event",
+            "dataType": "date",
+        }
+    ]

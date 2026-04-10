@@ -58,9 +58,9 @@ In many cases, you can omit most or all of `metadata` if `define.xml`, embedded 
 When `define.xml` is used, `metaDataRef` is set to `define.xml` automatically.
 If you need a different path or reference value, set it explicitly in `metadata`.
 
-When writing from a `pyarrow.Table` or pandas DataFrame, column `dataType` is derived from the actual column type in the frame.
+When writing from a `pyarrow.Table` or pandas DataFrame, column `dataType` is derived from the actual column type in the frame except for text-backed temporal columns declared as `date`, `time`, or `datetime`.
 Provided column metadata is still used for fields such as `label`, `length`, `displayFormat`, and `keySequence`, but it does not override the real data type.
-Compatible `targetDataType` values are preserved where allowed, and decimal exports are normalized to `"targetDataType": "decimal"`.
+Compatible `targetDataType` values are preserved where allowed, decimal exports are normalized to `"targetDataType": "decimal"`, and `targetDataType: "integer"` is ignored for text-backed temporal columns so partial dates and other ISO 8601 text values remain text-backed.
 
 ## Missing Values
 
@@ -75,6 +75,8 @@ Because Dataset-JSON is a text format, its readability and editability are often
 To address that, `dsjframe` includes strict validation for both metadata and row data.
 
 In addition to JSON Schema validation for metadata, `dsjframe` also checks combinations of `dataType` and `targetDataType`, row structure, value conversion, record counts, and consistency between file content and file extension.
+String-backed temporal values are also checked as ISO 8601 text.
+Reduced-precision partial dates such as `YYYY` and `YYYY-MM` are accepted for temporal text values.
 
 
 ## DSJC Support
@@ -130,6 +132,7 @@ Use this when you need the inferred Arrow schema without loading the dataset row
 | JSON Schema validation failed | `validation failed at records: ...` |
 | Decimal column missing required `targetDataType` | `targetDataType is required for dataType decimal` |
 | Invalid `targetDataType` and `dataType` combination | `targetDataType is not allowed for dataType float` |
+| Invalid ISO 8601 temporal text value during read or validation | `failed to convert value for column AESTDTC` |
 | Row shape does not match columns | `row does not match columns schema` |
 | `records` does not match the actual row count | `records does not match actual row count` |
 | Value conversion failed | `failed to convert value for column TRTSDT` |
@@ -148,6 +151,7 @@ Use this when you need the inferred Arrow schema without loading the dataset row
 | Incomplete `sourceSystem` object | `sourceSystem requires name and version` |
 | Unexpected column metadata key | `unexpected column metadata fields: badField` |
 | Unsupported `targetDataType` | `unsupported targetDataType: float` |
+| Invalid ISO 8601 temporal text value during export | `failed to convert value for column AESTDTC` |
 | Decimal value exceeds configured `length` | `decimal value exceeds configured length` |
 | Unsupported Arrow or pandas type | `unsupported Arrow type` |
 | Invalid Define-XML syntax | `failed to parse define.xml` |
@@ -155,7 +159,7 @@ Use this when you need the inferred Arrow schema without loading the dataset row
 
 ## Development
 
-See [AGENTS.md](AGENTS.md).
+See [AGENTS.md](AGENTS.md) and [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 

@@ -4,6 +4,7 @@ import json
 import re
 from functools import lru_cache
 from pathlib import Path
+from datetime import date, datetime, time
 from typing import Any
 
 from jsonschema.validators import validator_for
@@ -62,6 +63,7 @@ _ALLOWED_TARGET_DATA_TYPES_BY_DATA_TYPE = {
     "datetime": {"integer"},
     "time": {"integer"},
 }
+_TEMPORAL_TEXT_DATA_TYPES = {"date", "time", "datetime"}
 _DATE_TIME_PATTERN = re.compile(
     r"^([0-9]{4})(-(([0][1-9])|([1][0-2])))(-(([0][1-9])|([1-2][0-9])|([3][0-1])))T"
     r"(([0-1][0-9])|([2][0-3])):([0-5][0-9])(:([0-5][0-9]))((\.[0-9]+))?"
@@ -169,6 +171,67 @@ def validate_records_count(expected_records: Any, actual_records: int) -> None:
         actual_records=actual_records,
         reason="records_mismatch",
     )
+
+
+def validate_temporal_text_value(value: Any, data_type: str) -> None:
+    if not isinstance(value, str):
+        raise ValueError(f"{data_type} value must be a string")
+
+    text = value.strip()
+    if not text:
+        raise ValueError(f"{data_type} value must not be empty")
+
+    _validate_temporal_text(text, data_type)
+
+
+@lru_cache(maxsize=4096)
+def _validate_temporal_text(text: str, data_type: str) -> None:
+    if data_type == "date":
+        _validate_iso8601_date_text(text, allow_reduced_precision=True)
+        return
+    if data_type == "time":
+        _validate_iso8601_time_text(text)
+        return
+    if data_type == "datetime":
+        _validate_iso8601_datetime_text(text)
+        return
+
+    if data_type not in _TEMPORAL_TEXT_DATA_TYPES:
+        raise ValueError(f"unsupported temporal data type: {data_type}")
+
+
+def _validate_iso8601_date_text(text: str, *, allow_reduced_precision: bool) -> None:
+    if len(text) == 4 and text.isdigit():
+        if not allow_reduced_precision:
+            raise ValueError("datetime values that include a time must include a full date")
+        date.fromisoformat(f"{text}-01-01")
+        return
+    if len(text) == 7 and text[4] == "-":
+        if not allow_reduced_precision:
+            raise ValueError("datetime values that include a time must include a full date")
+        date.fromisoformat(f"{text}-01")
+        return
+    if len(text) != 10 or text[4] != "-" or text[7] != "-":
+        raise ValueError("invalid ISO 8601 date")
+    date.fromisoformat(text)
+
+
+def _validate_iso8601_time_text(text: str) -> None:
+    time.fromisoformat(_normalize_utc_designator(text))
+
+
+def _validate_iso8601_datetime_text(text: str) -> None:
+    if "T" not in text:
+        _validate_iso8601_date_text(text, allow_reduced_precision=True)
+        return
+
+    datetime.fromisoformat(_normalize_utc_designator(text))
+
+
+def _normalize_utc_designator(text: str) -> str:
+    if text.endswith("Z"):
+        return text[:-1] + "+00:00"
+    return text
 
 
 def issue_from_exception(exc: Exception, *, default_code: str) -> ValidationIssue:

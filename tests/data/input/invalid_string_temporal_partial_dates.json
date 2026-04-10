@@ -1,0 +1,19 @@
+{
+  "datasetJSONCreationDateTime": "2026-04-10T00:00:00Z",
+  "datasetJSONVersion": "1.1",
+  "itemGroupOID": "IG.AE",
+  "name": "AE",
+  "label": "Adverse Events",
+  "records": 1,
+  "columns": [
+    {
+      "itemOID": "IT.AE.AESTDTC",
+      "name": "AESTDTC",
+      "label": "Start Date/Time of Adverse Event",
+      "dataType": "date"
+    }
+  ],
+  "rows": [
+    ["2012-13"]
+  ]
+}

@@ -51,6 +51,14 @@ For that reason, the library performs as many checks as practical in addition to
 One thing it does not try to validate is whether `datasetJSONCreationDateTime` matches the file modification time.
 File timestamps can change for reasons unrelated to the dataset content, including normal Git operations, so checksums or similar mechanisms are a better fit for tamper detection and integrity verification.
 
+String-backed temporal values are validated as ISO 8601 text during row conversion.
+The implementation accepts reduced-precision partial dates such as `YYYY` and `YYYY-MM` for temporal text values, while still rejecting malformed values.
+
+### Text-Backed Temporal Columns
+Dataset-JSON can represent temporal variables with numeric targets, but `dsjframe` keeps a stricter export rule for text-backed temporal columns.
+If a source frame column is physically string-backed and metadata declares it as `date`, `time`, or `datetime`, the logical temporal `dataType` is preserved for export metadata, but `targetDataType: "integer"` is not emitted.
+The Dataset-JSON data model can represent numeric temporal targets, but this library intentionally keeps text-backed temporal variables text-backed because those columns may carry partial dates or other ISO 8601 text that should not be reinterpreted as numeric temporal values.
+
 ### Decimal Handling
 Dataset-JSON stores decimal values as strings, but `dsjframe` keeps them as Arrow decimal values in memory.
 Arrow requires both precision and scale, and the library currently uses precision 38 with scale 18.
@@ -115,7 +123,7 @@ Validate
 | `dsjframe/streaming.py` | Shared NDJSON and DSJC line streaming |
 | `dsjframe/read.py` | Read orchestration |
 | `dsjframe/write.py` | Write orchestration |
-| `dsjframe/validation.py` | Schema-first validation and result assembly |
+| `dsjframe/validation.py` | Schema-first metadata validation, temporal text validation, and result assembly |
 | `dsjframe/metadata.py` | Metadata merging, Define-XML handling, and readstat integration |
 | `dsjframe/conversion.py` | Arrow schema construction and row conversion |
 

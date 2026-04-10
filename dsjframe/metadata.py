@@ -74,6 +74,7 @@ _DEFINE_XML_DATA_TYPE_MAP = {
     "time": "time",
     "datetime": "datetime",
 }
+_TEMPORAL_DATA_TYPES = {"date", "time", "datetime"}
 
 
 def split_dataset(dataset: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
@@ -179,14 +180,21 @@ def resolve_export_columns(
 def _align_export_column_types(column: dict[str, Any], inferred_column: dict[str, Any]) -> dict[str, Any]:
     normalized = dict(column)
     normalized["name"] = inferred_column["name"]
-    normalized["dataType"] = inferred_column["dataType"]
+    inferred_data_type = inferred_column["dataType"]
+    declared_data_type = normalized.get("dataType")
+    if inferred_data_type == "string" and declared_data_type in _TEMPORAL_DATA_TYPES:
+        normalized["dataType"] = declared_data_type
+    else:
+        normalized["dataType"] = inferred_data_type
 
-    data_type = inferred_column["dataType"]
+    data_type = normalized["dataType"]
     existing_target_data_type = normalized.get("targetDataType")
     if data_type == "decimal":
         normalized["targetDataType"] = "decimal"
-    elif data_type in {"date", "time", "datetime"}:
-        if existing_target_data_type == "integer":
+    elif data_type in _TEMPORAL_DATA_TYPES:
+        if inferred_data_type == "string":
+            normalized.pop("targetDataType", None)
+        elif existing_target_data_type == "integer":
             normalized["targetDataType"] = "integer"
         else:
             normalized.pop("targetDataType", None)

@@ -244,6 +244,65 @@ def test_write_dataset_arrow_schema_metadata(tmp_path) -> None:
     assert canonicalize_dataset_payload(load_dataset_payload(destination)) == load_expected_json("expected_write_arrow_schema_metadata.json")
 
 
+def test_write_dataset_preserves_temporal_metadata_for_string_column(tmp_path) -> None:
+    """Keep logical date metadata for string-backed temporal values and validate partial dates."""
+    table = pa.table({"AESTDTC": ["2012-12", "2012-12-02"]})
+    destination = tmp_path / "ae.json"
+    metadata = {
+        "datasetJSONVersion": "1.1",
+        "itemGroupOID": "IG.AE",
+        "name": "AE",
+        "label": "Adverse Events",
+        "columns": [
+            {
+                "itemOID": "IT.AE.AESTDTC",
+                "name": "AESTDTC",
+                "label": "Start Date/Time of Adverse Event",
+                "dataType": "date",
+                "targetDataType": "integer",
+            }
+        ],
+    }
+
+    write_dataset(table, destination, metadata)
+    payload = load_dataset_payload(destination)
+
+    assert payload["columns"] == [
+        {
+            "itemOID": "IT.AE.AESTDTC",
+            "name": "AESTDTC",
+            "label": "Start Date/Time of Adverse Event",
+            "dataType": "date",
+        }
+    ]
+    assert payload["rows"] == [["2012-12"], ["2012-12-02"]]
+
+
+def test_write_dataset_rejects_invalid_string_temporal_value(tmp_path) -> None:
+    """Reject invalid ISO 8601 values when writing string-backed temporal columns."""
+    table = pa.table({"AESTDTC": ["2012-13"]})
+    destination = tmp_path / "ae-invalid.json"
+    metadata = {
+        "datasetJSONVersion": "1.1",
+        "itemGroupOID": "IG.AE",
+        "name": "AE",
+        "label": "Adverse Events",
+        "columns": [
+            {
+                "name": "AESTDTC",
+                "label": "Start Date/Time of Adverse Event",
+                "dataType": "date",
+            }
+        ],
+    }
+
+    with pytest.raises(DataValidationError) as exc_info:
+        write_dataset(table, destination, metadata)
+
+    assert exc_info.value.context["column_name"] == "AESTDTC"
+    assert exc_info.value.context["reason"] == "value_conversion_error"
+
+
 def test_write_dataset_uses_actual_column_type_over_embedded_metadata(tmp_path) -> None:
     """Write columns from actual table types and fill decimal targetDataType."""
     schema = pa.schema(

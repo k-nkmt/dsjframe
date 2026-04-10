@@ -148,6 +148,28 @@ def test_validate_dataset_streaming_reports_match_expected_fixtures(input_data_d
         assert report == load_expected_validation_json(fixture_name)
 
 
+def test_validate_dataset_string_temporal_values_support_partial_dates(input_data_dir) -> None:
+    """Validate reduced-precision ISO 8601 dates for string-backed temporal columns."""
+    valid_path = input_data_dir / "valid_string_temporal_partial_dates.json"
+    invalid_path = input_data_dir / "invalid_string_temporal_partial_dates.json"
+
+    valid_report = validate_dataset(valid_path)
+    invalid_report = validate_dataset(invalid_path)
+
+    assert valid_report == {
+        "ok": True,
+        "format": "json",
+        "metadata_valid": True,
+        "data_valid": True,
+        "issue_code": None,
+        "message": None,
+    }
+    assert invalid_report["ok"] is False
+    assert invalid_report["metadata_valid"] is True
+    assert invalid_report["data_valid"] is False
+    assert invalid_report["issue_code"] == "value_conversion_error"
+
+
 def test_build_schema_from_source(dataset_json_file, dataset_json_payload) -> None:
     """Build the same Arrow schema from a source and from a payload dict."""
     source_schema = build_schema(dataset_json_file)

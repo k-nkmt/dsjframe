@@ -9,6 +9,7 @@ from typing import Any, Collection, Iterable, Iterator
 import pyarrow as pa
 
 from .errors import DataValidationError, UnsupportedTypeError
+from .validation import validate_temporal_text_value
 
 _ARROW_TYPE_MAP = {
     "string": pa.string(),
@@ -37,6 +38,7 @@ _SCHEMA_METADATA_KEYS = {
     "label",
 }
 _ROW_BATCH_SIZE = 16_384
+_TEMPORAL_DATA_TYPES = {"date", "time", "datetime"}
 
 
 def build_arrow_schema(columns: list[dict[str, Any]], dataset_metadata: dict[str, Any]) -> pa.Schema:
@@ -277,6 +279,9 @@ def _normalize_input_value(
             quantum = Decimal(1).scaleb(-arrow_type.scale)
             return decimal_value.quantize(quantum)
         return decimal_value
+    if data_type in _TEMPORAL_DATA_TYPES and pa.types.is_string(arrow_type):
+        validate_temporal_text_value(value, data_type)
+        return value
     if data_type == "date" and pa.types.is_date(arrow_type) and isinstance(value, str):
         return date.fromisoformat(value[:10])
     if data_type == "datetime" and pa.types.is_timestamp(arrow_type) and isinstance(value, str):
@@ -373,7 +378,7 @@ def arrow_table_to_rows(table: pa.Table, columns: list[dict[str, Any]] | None = 
 
     column_options = _resolve_output_column_options(table.schema, columns)
     serialized_columns = [
-        [_serialize_output_value(value, column_options[index]) for value in table.column(index).to_pylist()]
+        _serialize_output_column(table.column(index).to_pylist(), table.schema.names[index], column_options[index])
         for index in range(table.num_columns)
     ]
     return [list(row) for row in zip(*serialized_columns, strict=True)]
@@ -381,13 +386,42 @@ def arrow_table_to_rows(table: pa.Table, columns: list[dict[str, Any]] | None = 
 
 def iter_arrow_rows(table: pa.Table, columns: list[dict[str, Any]] | None = None, *, batch_size: int = 65_536) -> Iterator[list[Any]]:
     column_options = _resolve_output_column_options(table.schema, columns)
+    row_offset = 0
     for batch in table.to_batches(max_chunksize=batch_size):
         serialized_columns = [
-            [_serialize_output_value(value, column_options[index]) for value in batch.column(index).to_pylist()]
+            _serialize_output_column(
+                batch.column(index).to_pylist(),
+                batch.schema.names[index],
+                column_options[index],
+                row_offset=row_offset,
+            )
             for index in range(batch.num_columns)
         ]
         for row in zip(*serialized_columns, strict=True):
             yield list(row)
+        row_offset += batch.num_rows
+
+
+def _serialize_output_column(
+    values: list[Any],
+    column_name: str,
+    column: dict[str, Any] | None,
+    *,
+    row_offset: int = 0,
+) -> list[Any]:
+    serialized = []
+    for index, value in enumerate(values):
+        try:
+            serialized.append(_serialize_output_value(value, column))
+        except ValueError as exc:
+            raise DataValidationError(
+                f"failed to convert value for column {column_name}",
+                row_index=row_offset + index,
+                column_name=column_name,
+                value=value,
+                reason="value_conversion_error",
+            ) from exc
+    return serialized
 
 
 def _resolve_output_column_options(schema: pa.Schema, columns: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
@@ -416,6 +450,10 @@ def _resolve_output_column_options(schema: pa.Schema, columns: list[dict[str, An
 
 
 def _serialize_output_value(value: Any, column: dict[str, Any] | None = None) -> Any:
+    data_type = column.get("dataType") if isinstance(column, dict) else None
+    if isinstance(value, str) and data_type in _TEMPORAL_DATA_TYPES:
+        validate_temporal_text_value(value, data_type)
+        return value
     if isinstance(value, Decimal):
         return _serialize_decimal_output(value, column)
     if isinstance(value, (date, datetime, time)):
