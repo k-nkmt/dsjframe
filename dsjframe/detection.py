@@ -3,11 +3,11 @@ Lightweight format detection for Dataset-JSON family sources.
 """
 
 from __future__ import annotations
+
 from pathlib import Path
 from typing import BinaryIO
 
 from .errors import DataValidationError
-
 
 _GZIP_HEADER = b"\x1f\x8b\x08"
 
@@ -157,9 +157,9 @@ def _detect_content_hint(payload: bytes, *, suffix_hint: str | None = None) -> s
         return "dsjc"
 
     lines, has_line_break = _read_non_empty_prefix_lines(payload.lstrip(), max_lines=2)
-    if len(lines) >= 2 and lines[0].startswith(b"{") and lines[1][:1] in {b"[", b"{"}:
+    if suffix_hint == "ndjson" and lines and lines[0].startswith(b"{") and has_line_break:
         return "ndjson"
-    if suffix_hint == "ndjson" and len(lines) == 1 and lines[0].startswith(b"{") and has_line_break:
+    if len(lines) >= 2 and lines[0].startswith(b"{") and lines[1][:1] in {b"[", b"{"}:
         return "ndjson"
     if lines and lines[0].startswith(b"{"):
         return "json"

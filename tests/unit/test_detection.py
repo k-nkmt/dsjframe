@@ -5,15 +5,12 @@ import io
 from dsjframe.detection import detect_source_format
 
 
-def test_detect_source_format_reports_info(dataset_json_file, dataset_ndjson_file, dataset_dsjc_file, tmp_path) -> None:
+def test_detect_source_format_reports_info(dataset_json_file, input_data_dir, official_example_dsjc_file) -> None:
     """Report each supported format and detect empty input."""
-    empty_file = tmp_path / "empty.json"
-    empty_file.write_text("\n", encoding="utf-8")
-
     json_report = detect_source_format(dataset_json_file)
-    ndjson_report = detect_source_format(dataset_ndjson_file)
-    dsjc_report = detect_source_format(dataset_dsjc_file)
-    empty_report = detect_source_format(empty_file)
+    ndjson_report = detect_source_format(input_data_dir / "adsl.ndjson")
+    dsjc_report = detect_source_format(official_example_dsjc_file)
+    empty_report = detect_source_format(input_data_dir / "empty.json")
 
     assert json_report["ok"] is True
     assert json_report["format"] == "json"
@@ -33,12 +30,9 @@ def test_detect_source_format_reports_info(dataset_json_file, dataset_ndjson_fil
     assert empty_report["issue_code"] == "empty_input"
 
 
-def test_detect_source_format_reports_suffix_content_mismatch(tmp_path) -> None:
+def test_detect_source_format_reports_suffix_content_mismatch(input_data_dir) -> None:
     """Report a mismatch when the suffix and content disagree."""
-    mismatched_file = tmp_path / "mismatch.json"
-    mismatched_file.write_text('{"name":"META","columns":[]}\n[]\n', encoding="utf-8")
-
-    report = detect_source_format(mismatched_file)
+    report = detect_source_format(input_data_dir / "format_mismatch.json")
 
     assert report["ok"] is False
     assert report["format"] == "ndjson"
@@ -47,9 +41,11 @@ def test_detect_source_format_reports_suffix_content_mismatch(tmp_path) -> None:
     assert report["issue_code"] == "format_mismatch"
 
 
-def test_detect_source_format_uses_binary_io_content_hint() -> None:
+def test_detect_source_format_uses_binary_io_content_hint(input_data_dir) -> None:
     """Use the content hint instead of a suffix for BinaryIO input."""
-    report = detect_source_format(io.BytesIO(b'{"name":"META","columns":[]}\n["SUBJ-001"]\n'))
+    payload = (input_data_dir / "streaming_small.ndjson").read_bytes()
+
+    report = detect_source_format(io.BytesIO(payload))
 
     assert report == {
         "ok": True,
@@ -62,12 +58,9 @@ def test_detect_source_format_uses_binary_io_content_hint() -> None:
     }
 
 
-def test_detect_source_format_accepts_metadata_only_ndjson_suffix(tmp_path) -> None:
+def test_detect_source_format_accepts_metadata_only_ndjson_suffix(input_data_dir) -> None:
     """Treat a single metadata line as NDJSON when the suffix is .ndjson."""
-    metadata_only_file = tmp_path / "metadata-only.ndjson"
-    metadata_only_file.write_text('{"name":"META","columns":[]}\n', encoding="utf-8")
-
-    report = detect_source_format(metadata_only_file)
+    report = detect_source_format(input_data_dir / "streaming_metadata_only.ndjson")
 
     assert report == {
         "ok": True,
@@ -78,6 +71,31 @@ def test_detect_source_format_accepts_metadata_only_ndjson_suffix(tmp_path) -> N
         "issue_code": None,
         "message": None,
     }
+
+
+def test_detect_source_format_keeps_ndjson_for_invalid_scalar_row(input_data_dir) -> None:
+    """Leave malformed row-shape diagnosis to validation after format detection."""
+    report = detect_source_format(input_data_dir / "streaming_row_not_array.ndjson")
+
+    assert report == {
+        "ok": True,
+        "format": "ndjson",
+        "is_empty": False,
+        "suffix_hint": "ndjson",
+        "content_hint": "ndjson",
+        "issue_code": None,
+        "message": None,
+    }
+
+
+def test_detect_source_format_does_not_treat_json_garbage_as_ndjson(input_data_dir) -> None:
+    """Do not infer NDJSON merely because a complete JSON object has another line."""
+    report = detect_source_format(input_data_dir / "invalid_trailing_text.json")
+
+    assert report["ok"] is True
+    assert report["format"] == "json"
+    assert report["suffix_hint"] == "json"
+    assert report["content_hint"] == "json"
 
 
 def test_detect_source_format_handles_large_ndjson_metadata_line(tmp_path) -> None:
@@ -102,9 +120,11 @@ def test_detect_source_format_handles_large_ndjson_metadata_line(tmp_path) -> No
     }
 
 
-def test_detect_source_format_reports_unknown_binary_io_payload() -> None:
+def test_detect_source_format_reports_unknown_binary_io_payload(input_data_dir) -> None:
     """Return unknown_format for BinaryIO input with no suffix or content hint."""
-    report = detect_source_format(io.BytesIO(b"plain text payload"))
+    payload = (input_data_dir / "unknown_format.txt").read_bytes()
+
+    report = detect_source_format(io.BytesIO(payload))
 
     assert report == {
         "ok": False,

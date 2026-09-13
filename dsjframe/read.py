@@ -18,7 +18,13 @@ from .detection import detect_payload_format
 from .errors import DataValidationError
 from .metadata import build_readstat_metadata, split_dataset
 from .streaming import iter_dataset_rows, load_streaming_metadata
-from .validation import build_validation_result, issue_from_exception, validate_dataset_structure, validate_records_count
+from .validation import (
+    build_validation_result,
+    issue_from_exception,
+    validate_dataset_structure,
+    validate_records_count,
+    validate_streaming_metadata_structure,
+)
 
 
 def load_dataset_source(source: str | Path | bytes | BinaryIO) -> tuple[str, dict[str, Any]]:
@@ -42,16 +48,27 @@ def load_dataset_source(source: str | Path | bytes | BinaryIO) -> tuple[str, dic
     return dataset_format, dataset
 
 
-def read_dataset_table(source: str | Path | bytes | BinaryIO, *, empty_to_null: bool = True):
+def read_dataset_table(
+    source: str | Path | bytes | BinaryIO,
+    *,
+    empty_to_null: bool = True,
+    partial_as_null: bool = False,
+):
     if _is_streaming_source(source):
         dataset_format = _resolve_streaming_format(source)
         metadata_section = load_streaming_metadata(source, dataset_format)
-        validate_dataset_structure(metadata_section)
+        validate_streaming_metadata_structure(metadata_section)
         dataset_metadata, columns = split_dataset(metadata_section)
         schema = _build_arrow_schema(columns, dataset_metadata)
         row_iterator = iter_dataset_rows(source, dataset_format, [column["name"] for column in columns])
         empty_string_null_indexes = resolve_empty_string_null_indexes(columns, empty_to_null)
-        table = rows_to_arrow_table(row_iterator, columns, schema, empty_string_null_indexes=empty_string_null_indexes)
+        table = rows_to_arrow_table(
+            row_iterator,
+            columns,
+            schema,
+            empty_string_null_indexes=empty_string_null_indexes,
+            partial_as_null=partial_as_null,
+        )
         validate_records_count(dataset_metadata.get("records"), table.num_rows)
         dataset_metadata["records"] = table.num_rows
         readstat_meta = build_readstat_metadata(dataset_metadata, columns)
@@ -62,7 +79,13 @@ def read_dataset_table(source: str | Path | bytes | BinaryIO, *, empty_to_null: 
     dataset_metadata, columns = split_dataset(dataset)
     schema = _build_arrow_schema(columns, dataset_metadata)
     empty_string_null_indexes = resolve_empty_string_null_indexes(columns, empty_to_null)
-    table = rows_to_arrow_table(dataset.get("rows", []), columns, schema, empty_string_null_indexes=empty_string_null_indexes)
+    table = rows_to_arrow_table(
+        dataset.get("rows", []),
+        columns,
+        schema,
+        empty_string_null_indexes=empty_string_null_indexes,
+        partial_as_null=partial_as_null,
+    )
     validate_records_count(dataset_metadata.get("records"), table.num_rows)
     dataset_metadata["records"] = table.num_rows
     readstat_meta = build_readstat_metadata(dataset_metadata, columns)
@@ -84,7 +107,7 @@ def validate_streaming_dataset(
 
     if validate_metadata:
         try:
-            validate_dataset_structure(metadata_section)
+            validate_streaming_metadata_structure(metadata_section)
         except Exception as exc:
             return build_validation_result(False, dataset_format, False, None if not validate_data else None, issue_from_exception(exc, default_code="schema_error"))
 

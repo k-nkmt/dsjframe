@@ -12,7 +12,7 @@
               "description": "Column-level metadata",
               "properties": {
                 "dataType": {
-                  "$ref": "#/$defs/DataTypesEnum",
+                  "$ref": "#/$defs/DatasetMetadata/properties/columns/items/DataTypesEnum",
                   "description": "Physical type of the variable. Allowed values: \"string\", \"integer\", \"decimal\", \"float\", \"double\", \"boolean\". See ODM types for details."
                 },
                 "displayFormat": {
@@ -187,14 +187,14 @@
   },
   "$id": "https://cdisc.org/dataset-json/model",
   "$schema": "https://json-schema.org/draft/2019-09/schema",
-  "additionalProperties": true,
+  "additionalProperties": false,
   "description": "",
   "metamodel_version": "1.7.0",
   "properties": {
     "columns": {
       "description": "Basic information about variables",
       "items": {
-        "$ref": "#/$defs/Column"
+        "$ref": "#/$defs/DatasetMetadata/properties/columns/items/Column"
       },
       "type": "array"
     },
@@ -247,7 +247,7 @@
       "type": "integer"
     },
     "sourceSystem": {
-      "$ref": "#/$defs/SourceSystem",
+      "$ref": "#/$defs/DatasetMetadata/properties/sourceSystem/SourceSystem",
       "description": "The computer system or database management system that is the source of the information in this file."
     },
     "studyOID": {

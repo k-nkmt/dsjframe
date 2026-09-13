@@ -1,0 +1,8 @@
+{
+  "ok": false,
+  "format": "json",
+  "metadata_valid": false,
+  "data_valid": null,
+  "issue_code": "schema_error",
+  "message": "targetDataType is required for dataType decimal"
+}

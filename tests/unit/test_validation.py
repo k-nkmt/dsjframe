@@ -183,3 +183,22 @@ def test_export_metadata_validates_column_constraints(input_data_dir) -> None:
         with pytest.raises(DataValidationError) as exc_info:
             validate_export_metadata(invalid_metadata)
         assert exc_info.value.message == expected_message
+
+
+def test_export_metadata_requires_dictionary_and_required_fields() -> None:
+    """Reject non-dict metadata and metadata missing required fields."""
+    with pytest.raises(DataValidationError) as exc_info:
+        validate_export_metadata("bad")
+
+    assert exc_info.value.message == "metadata must be a dictionary"
+    assert exc_info.value.context["path"] == "metadata"
+
+    invalid_metadata = {"name": "ADSL"}
+    with pytest.raises(DataValidationError) as exc_info:
+        validate_export_metadata(invalid_metadata)
+
+    assert exc_info.value.context["path"] == "metadata"
+    assert exc_info.value.message == (
+        "missing required export metadata: datasetJSONCreationDateTime, "
+        "datasetJSONVersion, itemGroupOID, label"
+    )

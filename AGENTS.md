@@ -13,7 +13,7 @@ This project uses `uv`.
 Install the environment:
 
 ```bash
-uv sync
+uv sync --extra file-support
 ```
 
 Run the test suite:
@@ -51,13 +51,29 @@ For that reason, the library performs as many checks as practical in addition to
 One thing it does not try to validate is whether `datasetJSONCreationDateTime` matches the file modification time.
 File timestamps can change for reasons unrelated to the dataset content, including normal Git operations, so checksums or similar mechanisms are a better fit for tamper detection and integrity verification.
 
-String-backed temporal values are validated as ISO 8601 text during row conversion.
-The implementation accepts reduced-precision partial dates such as `YYYY` and `YYYY-MM` for temporal text values, while still rejecting malformed values.
+`dsjframe/schema/dataset-ndjson-schema.json` is based on the corrected JSON
+Schema proposed in [CDISC issue #35](https://github.com/cdisc-org/DataExchange-DatasetJson/issues/35).
+The schema published in the CDISC repository contains unresolved references for
+NDJSON metadata. The issue proposal corrects those references. `dsjframe` also
+sets the root `additionalProperties` to `false`, matching
+`dataset.schema.json` and the nested `DatasetMetadata` definition.
+NDJSON and DSJC use this schema to validate the first metadata line;
+subsequent rows are validated during Arrow conversion.
 
-### Text-Backed Temporal Columns
-Dataset-JSON can represent temporal variables with numeric targets, but `dsjframe` keeps a stricter export rule for text-backed temporal columns.
-If a source frame column is physically string-backed and metadata declares it as `date`, `time`, or `datetime`, the logical temporal `dataType` is preserved for export metadata, but `targetDataType: "integer"` is not emitted.
-The Dataset-JSON data model can represent numeric temporal targets, but this library intentionally keeps text-backed temporal variables text-backed because those columns may carry partial dates or other ISO 8601 text that should not be reinterpreted as numeric temporal values.
+Stable public validation messages are documented in [README.md](README.md#errors).
+Tests for those messages should assert both the message and relevant diagnostic context so that unrelated failures cannot satisfy the same test.
+
+### Temporal Columns on Export
+Export type resolution uses the actual Arrow column type rather than allowing
+declared metadata to override it. The exception is a string-backed column
+declared as `date`, `time`, or `datetime`, whose logical temporal `dataType` is
+preserved. `targetDataType` is not inferred solely from an Arrow temporal type.
+When an Arrow `date`, `time`, or `timestamp` column has an explicit
+`targetDataType: "integer"` in its metadata, that target type is preserved on
+export; without an explicit target type, none is emitted. For a physically
+string-backed temporal column, `targetDataType: "integer"` is omitted even when
+it is present in metadata, because its values cannot be assumed to support a
+safe and reliable conversion to a numeric temporal type.
 
 ### Decimal Handling
 Dataset-JSON stores decimal values as strings, but `dsjframe` keeps them as Arrow decimal values in memory.
@@ -95,7 +111,7 @@ https://github.com/cdisc-org/DataExchange-DatasetJson/issues/43
 Read
 1. Detect the source format and parse the input.
 2. Load the dataset metadata section.
-3. Validate the dataset structure with JSON Schema.
+3. Validate the JSON document or the NDJSON/DSJC metadata with its corresponding JSON Schema.
 4. Build an Arrow schema from the column definitions.
 5. Convert rows while validating row shape and value types.
 6. Verify that `records`, when present, matches the actual row count.
@@ -109,10 +125,14 @@ Write
 
 Validate
 1. Detect the source format and parse the input.
-2. Validate the dataset structure with JSON Schema.
+2. Validate the JSON document or the NDJSON/DSJC metadata with its corresponding JSON Schema.
 3. Build an Arrow schema from the column definitions.
 4. Validate row shape and value types through Arrow-based conversion.
 5. Verify that `records`, when present, matches the actual row count.
+
+Format detection is intentionally lightweight. It uses the suffix, compression
+header, and at most the first two non-empty lines; a successful detection is not
+a substitute for dataset validation.
 
 ## Module Layout
 
@@ -136,11 +156,18 @@ Validate
 | `tests/unit/test_detection.py` | `dsjframe/detection.py` |
 | `tests/unit/test_streaming.py` | `dsjframe/streaming.py` |
 | `tests/unit/test_validation.py` | `dsjframe/validation.py` |
+| `tests/unit/test_conversion.py` | `dsjframe/conversion.py` |
+| `tests/unit/test_read.py` | `dsjframe/read.py` |
+| `tests/unit/test_build_metadata.py` | Metadata merge and precedence behavior |
 | `tests/unit/test_define_xml.py` | `dsjframe/metadata.py` |
 | `tests/integration/test_api_read.py` | `read_dataset` |
 | `tests/integration/test_api_write.py` | `write_dataset` |
 | `tests/integration/test_api_utility.py` | `detect_format`, `validate_dataset`, `build_metadata`, `build_schema` |
 | `tests/integration/test_roundtrip_regression.py` | Regression coverage using shared fixtures and official examples |
+
+Static source fixtures belong in `tests/data/input/`. Canonical expected API
+results belong in `tests/data/output/` or `tests/data/validation/`, according to
+the behavior under test.
 
 ## License
 AGPL
@@ -149,4 +176,4 @@ Code from this repository that is provided to an AI system, and code produced fr
 Redistributing an AI-based reimplementation without preserving this license is considered copyright infringement.
 Verify the project license and purpose as needed and ensure compliance.
 
-`tests/data/official_example` and `dsjframe/schema` are taken from https://github.com/cdisc-org/DataExchange-DatasetJson under the MIT license.
+`tests/data/official_example` and `dsjframe/schema` are derived from https://github.com/cdisc-org/DataExchange-DatasetJson under the MIT license.

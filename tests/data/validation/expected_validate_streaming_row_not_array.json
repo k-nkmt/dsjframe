@@ -1,0 +1,8 @@
+{
+  "ok": false,
+  "format": "ndjson",
+  "metadata_valid": true,
+  "data_valid": false,
+  "issue_code": "row_not_array",
+  "message": "row does not match columns schema"
+}

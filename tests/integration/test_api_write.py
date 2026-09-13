@@ -423,3 +423,34 @@ def test_write_dataset_metadata_precedence(define_xml_file, tmp_path) -> None:
     expected_document = load_expected_json("expected_write_metadata_precedence.json")
     assert {key: document[key] for key in ("name", "label", "studyOID", "metaDataVersionOID", "metaDataRef")} == expected_document["metadata"]
     assert document["columns"] == expected_document["columns"]
+
+
+def test_write_dataset_rejects_unknown_output_suffix(sample_metadata: dict, tmp_path) -> None:
+    """Fail when the output format cannot be inferred from the destination."""
+    table = pa.table({"USUBJID": ["SUBJ-001"]})
+
+    with pytest.raises(DataValidationError) as exc_info:
+        write_dataset(table, tmp_path / "adsl.unknown", sample_metadata)
+
+    assert exc_info.value.message == "could not determine output format from destination"
+    assert exc_info.value.context["destination"].endswith(".unknown")
+
+
+def test_write_dataset_rejects_unsupported_output_format(sample_metadata: dict, tmp_path) -> None:
+    """Fail when an explicit output format is not supported."""
+    table = pa.table({"USUBJID": ["SUBJ-001"]})
+
+    with pytest.raises(DataValidationError) as exc_info:
+        write_dataset(table, tmp_path / "adsl.json", sample_metadata, output_format="xml")
+
+    assert exc_info.value.message == "unsupported output format"
+    assert exc_info.value.context["output_format"] == "xml"
+
+
+def test_write_dataset_rejects_invalid_frame_type(sample_metadata: dict, tmp_path) -> None:
+    """Fail when the frame is neither an Arrow table nor a pandas DataFrame."""
+    with pytest.raises(DataValidationError) as exc_info:
+        write_dataset(["SUBJ-001"], tmp_path / "adsl.json", sample_metadata)
+
+    assert exc_info.value.message == "frame must be a pyarrow Table or pandas DataFrame"
+    assert exc_info.value.context["frame_type"] == "list"

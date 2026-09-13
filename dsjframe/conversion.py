@@ -9,7 +9,7 @@ from typing import Any, Collection, Iterable, Iterator
 import pyarrow as pa
 
 from .errors import DataValidationError, UnsupportedTypeError
-from .validation import validate_temporal_text_value
+from .validation import is_valid_reduced_precision_date, validate_temporal_text_value
 
 _ARROW_TYPE_MAP = {
     "string": pa.string(),
@@ -94,6 +94,7 @@ class ColumnConverter:
     arrow_type: pa.DataType
     column: dict[str, Any]
     empty_string_to_null: bool = False
+    partial_as_null: bool = False
 
     def normalize(self, value: Any) -> Any:
         return _normalize_input_value(
@@ -101,6 +102,7 @@ class ColumnConverter:
             self.column,
             self.arrow_type,
             empty_string_to_null=self.empty_string_to_null,
+            partial_as_null=self.partial_as_null,
         )
 
 
@@ -109,6 +111,7 @@ def build_column_converters(
     schema: pa.Schema,
     *,
     empty_string_null_indexes: Collection[int] = (),
+    partial_as_null: bool = False,
 ) -> list[ColumnConverter]:
     target_indexes = set(empty_string_null_indexes)
     return [
@@ -118,6 +121,7 @@ def build_column_converters(
             arrow_type=field.type,
             column=column,
             empty_string_to_null=index in target_indexes,
+            partial_as_null=partial_as_null,
         )
         for index, (column, field) in enumerate(zip(columns, schema, strict=True))
     ]
@@ -129,8 +133,14 @@ def iter_row_record_batches(
     schema: pa.Schema,
     *,
     empty_string_null_indexes: Collection[int] = (),
+    partial_as_null: bool = False,
 ) -> Iterator[pa.RecordBatch]:
-    converters = build_column_converters(columns, schema, empty_string_null_indexes=empty_string_null_indexes)
+    converters = build_column_converters(
+        columns,
+        schema,
+        empty_string_null_indexes=empty_string_null_indexes,
+        partial_as_null=partial_as_null,
+    )
     pending_columns = _new_column_buffers(len(converters))
     row_offset = 0
     pending_count = 0
@@ -154,8 +164,15 @@ def rows_to_arrow_table(
     schema: pa.Schema,
     *,
     empty_string_null_indexes: Collection[int] = (),
+    partial_as_null: bool = False,
 ) -> pa.Table:
-    batches = iter_row_record_batches(rows, columns, schema, empty_string_null_indexes=empty_string_null_indexes)
+    batches = iter_row_record_batches(
+        rows,
+        columns,
+        schema,
+        empty_string_null_indexes=empty_string_null_indexes,
+        partial_as_null=partial_as_null,
+    )
     batches = list(batches)
 
     if not batches:
@@ -259,6 +276,7 @@ def _normalize_input_value(
     arrow_type: pa.DataType,
     *,
     empty_string_to_null: bool = False,
+    partial_as_null: bool = False,
 ) -> Any:
     if value is None:
         return None
@@ -282,8 +300,16 @@ def _normalize_input_value(
     if data_type in _TEMPORAL_DATA_TYPES and pa.types.is_string(arrow_type):
         validate_temporal_text_value(value, data_type)
         return value
+    if (
+        partial_as_null
+        and column.get("targetDataType") == "integer"
+        and data_type in {"date", "datetime"}
+        and isinstance(value, str)
+        and is_valid_reduced_precision_date(value)
+    ):
+        return None
     if data_type == "date" and pa.types.is_date(arrow_type) and isinstance(value, str):
-        return date.fromisoformat(value[:10])
+        return date.fromisoformat(value.strip())
     if data_type == "datetime" and pa.types.is_timestamp(arrow_type) and isinstance(value, str):
         return _parse_datetime_value(value)
     if data_type == "time" and pa.types.is_time(arrow_type) and isinstance(value, str):

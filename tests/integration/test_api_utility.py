@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 from datetime import date
 from types import SimpleNamespace
 
@@ -8,7 +7,6 @@ import pyarrow as pa
 import pytest
 
 from dsjframe import build_metadata, build_schema, detect_format, validate_dataset
-from dsjframe.errors import DefineXmlError
 from dsjframe.errors import DataValidationError, DefineXmlError
 from dsjframe.metadata import load_define_xml_dataset_metadata, load_define_xml_map
 from tests.integration.helpers import canonicalize_metadata, load_expected_json, load_expected_validation_json
@@ -103,32 +101,11 @@ def test_validate_dataset_reports_result(dataset_json_file, input_data_dir) -> N
     assert invalid_integer_report["issue_code"] == "value_conversion_error"
 
 
-def test_validate_dataset_reports_records_mismatch(dataset_json_payload, dataset_ndjson_file, tmp_path) -> None:
-    """Detect mismatches between records and the actual row count."""
-    invalid_json = tmp_path / "invalid_records.json"
-    invalid_ndjson = tmp_path / "invalid_records.ndjson"
-    invalid_payload = dict(dataset_json_payload)
-    invalid_payload["records"] = len(dataset_json_payload["rows"]) + 1
-    invalid_json.write_text(json.dumps(invalid_payload, ensure_ascii=False, indent=2), encoding="utf-8")
+def test_validate_dataset_reports_json_records_mismatch(input_data_dir) -> None:
+    """Detect a mismatch between records and the JSON row count."""
+    report = validate_dataset(input_data_dir / "invalid_records_mismatch.json")
 
-    ndjson_lines = dataset_ndjson_file.read_text(encoding="utf-8").splitlines()
-    metadata = json.loads(ndjson_lines[0])
-    metadata["records"] = int(metadata["records"]) + 1
-    invalid_ndjson.write_text(
-        "\n".join([json.dumps(metadata, separators=(",", ":")), *ndjson_lines[1:]]) + "\n",
-        encoding="utf-8",
-    )
-
-    invalid_json_report = validate_dataset(invalid_json)
-    invalid_ndjson_report = validate_dataset(invalid_ndjson)
-
-    assert invalid_json_report["ok"] is False
-    assert invalid_json_report["issue_code"] == "records_mismatch"
-    assert invalid_json_report["message"] == "records does not match actual row count"
-
-    assert invalid_ndjson_report["ok"] is False
-    assert invalid_ndjson_report["issue_code"] == "records_mismatch"
-    assert invalid_ndjson_report["message"] == "records does not match actual row count"
+    assert report == load_expected_validation_json("expected_validate_records_mismatch.json")
 
 
 def test_validate_dataset_streaming_reports_match_expected_fixtures(input_data_dir) -> None:
@@ -142,6 +119,7 @@ def test_validate_dataset_streaming_reports_match_expected_fixtures(input_data_d
         "expected_validate_streaming_schema_error.json": validate_dataset(input_data_dir / "streaming_missing_label.ndjson"),
         "expected_validate_streaming_load_error.json": validate_dataset(input_data_dir / "streaming_invalid_metadata.ndjson"),
         "expected_validate_streaming_records_mismatch.json": validate_dataset(input_data_dir / "streaming_records_mismatch.ndjson"),
+        "expected_validate_streaming_row_not_array.json": validate_dataset(input_data_dir / "streaming_row_not_array.ndjson"),
     }
 
     for fixture_name, report in reports.items():
@@ -168,6 +146,13 @@ def test_validate_dataset_string_temporal_values_support_partial_dates(input_dat
     assert invalid_report["metadata_valid"] is True
     assert invalid_report["data_valid"] is False
     assert invalid_report["issue_code"] == "value_conversion_error"
+
+
+def test_validate_dataset_requires_decimal_target_data_type(input_data_dir) -> None:
+    """Report a metadata error when a decimal column omits targetDataType."""
+    report = validate_dataset(input_data_dir / "invalid_decimal_missing_target.json")
+
+    assert report == load_expected_validation_json("expected_validate_decimal_missing_target.json")
 
 
 def test_build_schema_from_source(dataset_json_file, dataset_json_payload) -> None:
@@ -265,3 +250,12 @@ def test_build_metadata_define_xml_requires_item_group_or_name(define_xml_file) 
         build_metadata(define_xml=define_xml_file)
 
     assert exc_info.value.message == "itemGroupOID not found in define.xml"
+
+
+def test_build_schema_rejects_columns_list() -> None:
+    """Fail when build_schema receives a columns list instead of a dataset dict."""
+    with pytest.raises(
+        TypeError,
+        match=r"^build_schema\(\) expects a Dataset-JSON document dict, not a columns list$",
+    ):
+        build_schema([{"name": "USUBJID"}])

@@ -1,0 +1,26 @@
+{
+  "datasetJSONCreationDateTime": "2026-04-08T00:00:00Z",
+  "datasetJSONVersion": "1.1",
+  "itemGroupOID": "IG.ADSL",
+  "name": "ADSL",
+  "label": "Subject Level Analysis Dataset",
+  "records": 2,
+  "columns": [
+    {
+      "itemOID": "IT.ADSL.USUBJID",
+      "name": "USUBJID",
+      "label": "Unique Subject Identifier",
+      "dataType": "string"
+    },
+    {
+      "itemOID": "IT.ADSL.REFERENCE",
+      "name": "REFERENCE",
+      "label": "Reference",
+      "dataType": "URI"
+    }
+  ],
+  "rows": [
+    ["", ""],
+    ["SUBJ-001", "https://example.com/1"]
+  ]
+}

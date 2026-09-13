@@ -4,13 +4,23 @@
   "itemGroupOID": "IG.AE",
   "name": "AE",
   "label": "Adverse Events",
+  "records": 3,
   "columns": [
     {
-      "itemOID": "IT.USUBJID",
+      "itemOID": "IT.AE.USUBJID",
       "name": "USUBJID",
       "label": "Unique Subject Identifier",
       "dataType": "string"
+    },
+    {
+      "itemOID": "IT.AE.AETERM",
+      "name": "AETERM",
+      "label": "Reported Term",
+      "dataType": "string"
     }
   ],
-  "records": 0
+  "rows": [
+    ["SUBJ-001", "HEADACHE"],
+    ["SUBJ-002", "NAUSEA"]
+  ]
 }

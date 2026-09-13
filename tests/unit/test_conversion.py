@@ -1,8 +1,12 @@
 from __future__ import annotations
 
+from datetime import date, datetime
+
 import pyarrow as pa
+import pytest
 
 from dsjframe.conversion import build_arrow_schema, resolve_empty_string_null_indexes, rows_to_arrow_table
+from dsjframe.errors import DataValidationError
 from dsjframe.metadata import split_dataset
 
 
@@ -58,3 +62,70 @@ def test_resolve_empty_string_null_indexes_targets_all_string_columns_when_enabl
 
     assert resolve_empty_string_null_indexes(columns, True) == (0, 1)
     assert resolve_empty_string_null_indexes(columns, False) == ()
+
+
+def test_rows_to_arrow_table_optionally_replaces_partial_target_dates_with_null() -> None:
+    columns = [
+        {"itemOID": "IT.ADT", "name": "ADT", "label": "Date", "dataType": "date", "targetDataType": "integer"},
+        {
+            "itemOID": "IT.ADTM",
+            "name": "ADTM",
+            "label": "Datetime",
+            "dataType": "datetime",
+            "targetDataType": "integer",
+        },
+        {"itemOID": "IT.DTC", "name": "DTC", "label": "Text date", "dataType": "date"},
+        {"itemOID": "IT.DTTM", "name": "DTTM", "label": "Text datetime", "dataType": "datetime"},
+    ]
+    schema = build_arrow_schema(columns, {})
+
+    table = rows_to_arrow_table(
+        [
+            ["2012", "2012-12", "2012", "2012-12"],
+            ["2012-12-02", "2012-12-02T08:09:10", "2012-12", "2012-12-02T08:09:10"],
+        ],
+        columns,
+        schema,
+        partial_as_null=True,
+    )
+
+    assert table.to_pylist() == [
+        {"ADT": None, "ADTM": None, "DTC": "2012", "DTTM": "2012-12"},
+        {
+            "ADT": date(2012, 12, 2),
+            "ADTM": datetime(2012, 12, 2, 8, 9, 10),
+            "DTC": "2012-12",
+            "DTTM": "2012-12-02T08:09:10",
+        },
+    ]
+
+
+@pytest.mark.parametrize(
+    ("value", "partial_as_null"),
+    [
+        ("2012", False),
+        ("2012-13", True),
+        ("2012-12-02T08:09:10", True),
+    ],
+)
+def test_rows_to_arrow_table_rejects_unconverted_partial_or_invalid_target_date(
+    value,
+    partial_as_null,
+) -> None:
+    """Keep default conversion strict and do not null malformed dates."""
+    columns = [
+        {
+            "itemOID": "IT.ADT",
+            "name": "ADT",
+            "label": "Date",
+            "dataType": "date",
+            "targetDataType": "integer",
+        }
+    ]
+    schema = build_arrow_schema(columns, {})
+
+    with pytest.raises(DataValidationError) as exc_info:
+        rows_to_arrow_table([[value]], columns, schema, partial_as_null=partial_as_null)
+
+    assert exc_info.value.context["reason"] == "value_conversion_error"
+    assert exc_info.value.context["column_name"] == "ADT"

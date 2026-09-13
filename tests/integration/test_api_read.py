@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import gzip
 import io
-import json
 import zlib
 
 import pyarrow as pa
@@ -10,7 +9,6 @@ import pytest
 
 from dsjframe import read_dataset
 from dsjframe.errors import DataValidationError
-from tests.integration.helpers import load_expected_json
 
 
 def test_read_dataset_formats(
@@ -64,13 +62,9 @@ def test_read_dataset_rejects_non_gzip_dsjc(dataset_ndjson_file, tmp_path) -> No
     assert exc_info.value.context["reason"] == "decompression_error"
 
 
-def test_read_dataset_metadata_only_ndjson(tmp_path) -> None:
+def test_read_dataset_metadata_only_ndjson(input_data_dir) -> None:
     """Return an empty table from NDJSON that contains only the metadata line."""
-    ndjson_path = tmp_path / "empty.ndjson"
-    metadata = load_expected_json("expected_read_metadata_only_ndjson.json")
-    ndjson_path.write_text(json.dumps(metadata) + "\n", encoding="utf-8")
-
-    result = read_dataset(ndjson_path)
+    result = read_dataset(input_data_dir / "streaming_metadata_only.ndjson")
 
     assert result.num_rows == 0
     assert result.column_names == ["USUBJID"]
@@ -128,51 +122,51 @@ def test_read_dataset_streaming_sources_without_suffix(input_data_dir) -> None:
     assert bytes_result.to_pylist() == dsjc_result.to_pylist()
 
 
-def test_read_dataset_rejects_records_mismatch(dataset_json_payload, input_data_dir, tmp_path) -> None:
+def test_read_dataset_rejects_records_mismatch(input_data_dir) -> None:
     """Reject mismatched record counts during reads as well."""
-    invalid_json = tmp_path / "invalid_records.json"
-    invalid_payload = dict(dataset_json_payload)
-    invalid_payload["records"] = len(dataset_json_payload["rows"]) + 1
-    invalid_json.write_text(json.dumps(invalid_payload, ensure_ascii=False, indent=2), encoding="utf-8")
-
-    for source in (invalid_json, input_data_dir / "streaming_records_mismatch.ndjson"):
+    for source in (
+        input_data_dir / "invalid_records_mismatch.json",
+        input_data_dir / "streaming_records_mismatch.ndjson",
+    ):
         with pytest.raises(DataValidationError) as exc_info:
             read_dataset(source)
 
         assert exc_info.value.context["reason"] == "records_mismatch"
 
 
-@pytest.mark.parametrize("dataset_format", ["json", "ndjson", "dsjc"])
-def test_read_dataset_empty_to_null(dataset_format, tmp_path) -> None:
-    """Replace empty strings with null by default, with an option to keep them."""
-    payload = {
-        "datasetJSONCreationDateTime": "2026-04-08T00:00:00Z",
-        "datasetJSONVersion": "1.1",
-        "itemGroupOID": "IG.ADSL",
-        "name": "ADSL",
-        "label": "Subject Level Analysis Dataset",
-        "records": 2,
-        "columns": [
-            {"itemOID": "IT.ADSL.USUBJID", "name": "USUBJID", "label": "Unique Subject Identifier", "dataType": "string"},
-            {"itemOID": "IT.ADSL.REFERENCE", "name": "REFERENCE", "label": "Reference", "dataType": "URI"},
-        ],
-        "rows": [["", ""], ["SUBJ-001", "https://example.com/1"]],
-    }
+def test_read_dataset_rejects_decimal_without_target_data_type(input_data_dir) -> None:
+    """Require targetDataType for decimal columns when reading."""
+    with pytest.raises(DataValidationError) as exc_info:
+        read_dataset(input_data_dir / "invalid_decimal_missing_target.json")
 
-    if dataset_format == "json":
-        source = tmp_path / "empty-string.json"
-        source.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    assert exc_info.value.message == "targetDataType is required for dataType decimal"
+    assert exc_info.value.context["path"] == "columns.0.targetDataType"
+
+
+def test_read_dataset_rejects_non_array_ndjson_row(input_data_dir) -> None:
+    """Reject NDJSON rows that are neither arrays nor objects."""
+    with pytest.raises(DataValidationError) as exc_info:
+        read_dataset(input_data_dir / "streaming_row_not_array.ndjson")
+
+    assert exc_info.value.message == "row does not match columns schema"
+    assert exc_info.value.context["reason"] == "row_not_array"
+    assert exc_info.value.context["row_index"] == 0
+    assert exc_info.value.context["path"] == "rows.0"
+
+
+@pytest.mark.parametrize("dataset_format", ["json", "ndjson", "dsjc"])
+def test_read_dataset_empty_to_null(dataset_format, input_data_dir, tmp_path) -> None:
+    """Replace empty strings with null by default, with an option to keep them."""
+    if dataset_format == "dsjc":
+        source = tmp_path / "empty-string.dsjc"
+        source.write_bytes(
+            gzip.compress(
+                (input_data_dir / "empty_string_values.ndjson").read_bytes(),
+                compresslevel=6,
+            )
+        )
     else:
-        metadata = {key: value for key, value in payload.items() if key != "rows"}
-        lines = [json.dumps(metadata, ensure_ascii=False, separators=(",", ":"))]
-        lines.extend(json.dumps(row, ensure_ascii=False, separators=(",", ":")) for row in payload["rows"])
-        ndjson = "\n".join(lines) + "\n"
-        if dataset_format == "ndjson":
-            source = tmp_path / "empty-string.ndjson"
-            source.write_text(ndjson, encoding="utf-8")
-        else:
-            source = tmp_path / "empty-string.dsjc"
-            source.write_bytes(gzip.compress(ndjson.encode("utf-8"), compresslevel=6))
+        source = input_data_dir / f"empty_string_values.{dataset_format}"
 
     default_result = read_dataset(source)
     preserved_result = read_dataset(source, empty_to_null=False)

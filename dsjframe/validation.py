@@ -140,12 +140,20 @@ def _validate_target_data_type_for_column(
 
 
 def validate_dataset_structure(dataset: dict[str, Any]) -> None:
-    ensure_supported_column_types(dataset.get("columns", []), require_decimal_target_data_type=True)
-    schema = load_schema("dataset.schema.json")
+    _validate_structure(dataset, "dataset.schema.json")
+
+
+def validate_streaming_metadata_structure(metadata: dict[str, Any]) -> None:
+    _validate_structure(metadata, "dataset-ndjson-schema.json")
+
+
+def _validate_structure(instance: dict[str, Any], schema_name: str) -> None:
+    ensure_supported_column_types(instance.get("columns", []), require_decimal_target_data_type=True)
+    schema = load_schema(schema_name)
     validator_class = validator_for(schema)
     validator_class.check_schema(schema)
     validator = validator_class(schema)
-    errors = sorted(validator.iter_errors(dataset), key=lambda err: list(err.absolute_path))
+    errors = sorted(validator.iter_errors(instance), key=lambda err: list(err.absolute_path))
     if not errors:
         return
 
@@ -184,6 +192,23 @@ def validate_temporal_text_value(value: Any, data_type: str) -> None:
     _validate_temporal_text(text, data_type)
 
 
+def is_valid_reduced_precision_date(value: str) -> bool:
+    """Return whether value is a valid YYYY or YYYY-MM ISO 8601 date."""
+    text = value.strip()
+    if len(text) == 4 and text.isdigit():
+        complete_date = f"{text}-01-01"
+    elif len(text) == 7 and text[4] == "-":
+        complete_date = f"{text}-01"
+    else:
+        return False
+
+    try:
+        date.fromisoformat(complete_date)
+    except ValueError:
+        return False
+    return True
+
+
 @lru_cache(maxsize=4096)
 def _validate_temporal_text(text: str, data_type: str) -> None:
     if data_type == "date":
@@ -201,15 +226,9 @@ def _validate_temporal_text(text: str, data_type: str) -> None:
 
 
 def _validate_iso8601_date_text(text: str, *, allow_reduced_precision: bool) -> None:
-    if len(text) == 4 and text.isdigit():
+    if is_valid_reduced_precision_date(text):
         if not allow_reduced_precision:
             raise ValueError("datetime values that include a time must include a full date")
-        date.fromisoformat(f"{text}-01-01")
-        return
-    if len(text) == 7 and text[4] == "-":
-        if not allow_reduced_precision:
-            raise ValueError("datetime values that include a time must include a full date")
-        date.fromisoformat(f"{text}-01")
         return
     if len(text) != 10 or text[4] != "-" or text[7] != "-":
         raise ValueError("invalid ISO 8601 date")

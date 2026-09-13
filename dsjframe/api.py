@@ -26,6 +26,7 @@ def read_dataset(
     as_pandas: bool = False,
     out_metadata: bool = False,
     empty_to_null: bool = True,
+    partial_as_null: bool = False,
 ) -> object:
     """Read a Dataset-JSON-family source and return tabular data.
 
@@ -43,6 +44,10 @@ def read_dataset(
     empty_to_null:
         When ``True``, replace empty strings in string-like columns with nulls
         during row conversion. This is enabled by default.
+    partial_as_null:
+        When ``True``, replace valid reduced-precision ``YYYY`` and ``YYYY-MM``
+        values with nulls for date or datetime columns whose ``targetDataType``
+        is ``integer``. Defaults to ``False``.
 
     Returns
     -------
@@ -51,7 +56,11 @@ def read_dataset(
         schema metadata. When ``out_metadata`` is ``True``, a second object
         with ``pyreadstat``-like attributes is returned.
     """
-    table, readstat_meta = read_dataset_table(source, empty_to_null=empty_to_null)
+    table, readstat_meta = read_dataset_table(
+        source,
+        empty_to_null=empty_to_null,
+        partial_as_null=partial_as_null,
+    )
     if as_pandas:
         if not _HAS_PANDAS:
             raise MissingDependencyError("pandas support is not installed", dependency="pandas")
